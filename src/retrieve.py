@@ -36,6 +36,21 @@ def detect_ticker(question: str) -> list[str]:
     return found
 
 
+def strip_company(question: str, ticker: str) -> str:
+    """Bỏ tên/mã công ty khỏi câu truy vấn: đã lọc theo công ty bằng metadata nên tên chỉ là nhiễu.
+
+    Ví dụ 'Tiền ... của Hòa Phát' làm vector ưu tiên các đoạn nhắc nhiều tên công ty (danh sách công ty con).
+    Giữ nguyên câu hỏi nếu bỏ đi thì không còn gì."""
+    info = config.TICKERS[ticker]
+    text = question
+    names = [ticker, info["name"], *info["aliases"]]
+    names += [strip_accents(n) for n in names]  # người dùng gõ không dấu: 'hoa phat'
+    for name in sorted(set(names), key=len, reverse=True):
+        text = re.sub(rf"\b{re.escape(name)}\b", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text or question
+
+
 def tokenize(text: str) -> list[str]:
     """Chữ thường, tách khoảng trắng, bỏ dấu câu bám ở hai đầu; thêm cặp âm tiết liền kề.
 
@@ -71,6 +86,7 @@ def retrieve(question: str, ticker: str) -> list[dict]:
     chunks = by_ticker.get(ticker, [])
     if not chunks:
         return []
+    question = strip_company(question, ticker)
     # Vector: chỉ tìm trong đoạn của công ty (lọc bằng metadata)
     res = collection.query(query_embeddings=embed([question]), n_results=config.TOP_K_EACH,
                            where={"ticker": ticker})
