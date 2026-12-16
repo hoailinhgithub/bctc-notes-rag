@@ -68,13 +68,16 @@ def main() -> None:
     stats = {g: {"n_ans": 0, "hits": 0, "n_unans": 0, "good_ref": 0, "bad_ref": 0, "chunks": 0}
              for g in ("single", "multi")}
     invalid_cites = 0
+    api_errors = []  # câu không gọi được model trả lời: báo riêng, không tính vào chỉ số
     out_rows = []
     for row in load_questions():
         result = ask(row["question"])
         chunks, s = result["chunks"], stats[row["group"]]
         answerable = row["answerable"].strip() == "1"
         hit = None
-        if answerable:
+        if result["status"] == "llm_error":
+            api_errors.append(row["question"])
+        elif answerable:
             hit = hit_gold(chunks, row["gold"])
             s["n_ans"] += 1
             s["hits"] += hit
@@ -114,6 +117,8 @@ def main() -> None:
               f"từ chối nhầm {s['bad_ref']}/{s['n_ans']}"
               + (f"; từ chối đúng {s['good_ref']}/{s['n_unans']}" if s["n_unans"] else ""))
     print(f"Trích dẫn không khớp nguồn: {invalid_cites}")
+    if api_errors:
+        print(f"Lỗi API, không tính ({len(api_errors)} câu): " + "; ".join(q[:50] for q in api_errors))
     print(f"File để chấm tay: {out_path.relative_to(config.ROOT)} ({time.time() - start:.0f} giây)")
 
 

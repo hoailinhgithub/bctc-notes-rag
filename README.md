@@ -264,7 +264,10 @@ streamlit run app.py
 ```
 
 Dùng Gemini để trả lời (OCR và embedding vẫn là OpenAI): thêm `LLM_PROVIDER=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL`
-vào `.env`.
+vào `.env`. Gemini được gọi qua endpoint tương thích OpenAI của Google, nên không cần thêm thư viện. Đã chạy thử pipeline
+với `gemini-3.5-flash` trên bộ đánh giá: 12/12 trúng trang đáp án, 6/7 chứa đúng con số, 2/2 từ chối đúng, 0 trích dẫn
+không hợp lệ; 1 câu không chạy được vì gói miễn phí hết hạn mức (lỗi 429), nên bị loại khỏi chỉ số. Chế độ agent với
+Gemini chưa được thử.
 
 ### Chạy bằng Docker
 
