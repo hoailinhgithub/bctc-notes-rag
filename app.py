@@ -165,7 +165,8 @@ def show_answer(index: int, turn: dict) -> None:
                     st.markdown(f'<div class="src-head">{html.escape(source_label(c))} '
                                 f'{html.escape(c["section_title"])}</div>', unsafe_allow_html=True)
                     # Văn bản OCR là markdown nên bảng hiện thành bảng thật; bỏ dòng tiêu đề ngữ cảnh đã hiện ở trên
-                    st.markdown(c["text"].split("\n", 1)[-1])
+                    # OCR dùng <br> để xuống dòng trong ô bảng; markdown của Streamlit không nhận HTML nên đổi thành " · "
+                    st.markdown(c["text"].split("\n", 1)[-1].replace("<br>", " · "))
     st.feedback("thumbs", key=f"fb_{index}", on_change=save_feedback, args=(index,))
 
 

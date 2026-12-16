@@ -10,10 +10,13 @@ mục và trang.**
 ![UI](https://img.shields.io/badge/UI-Streamlit-red)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED)
 
-```
-Bạn:  Tổng số dư vay ngắn hạn của Thế Giới Di Động tại ngày 31/12/2025 là bao nhiêu?
-Bot:  Tổng số dư vay ngắn hạn của Thế Giới Di Động tại ngày 31/12/2025 là 29.930.942.961.668 VND. [MWG, Mục 24, tr. 33]
-```
+<p align="center">
+  <img src="assets/demo.png" alt="Giao diện chatbot trả lời câu hỏi về hàng tồn kho của Khang Điền, kèm trích dẫn và đoạn nguồn" width="100%">
+</p>
+
+*Hỏi: "Hàng tồn kho của Khang Điền cuối năm 2025 gồm những gì, giá trị bao nhiêu?" Câu trả lời lấy từ thuyết minh số 9
+(trang 32), thẻ trích dẫn `KDH, Mục 9, tr. 32` cho biết số liệu nằm ở đâu, và đoạn nguồn được mở ngay bên dưới để đối
+chiếu.*
 
 Câu trả lời chỉ được viết từ những đoạn văn bản lấy ra từ chính BCTC. Mỗi trích dẫn được **code kiểm tra lại** với
 các đoạn nguồn; khi tài liệu không có thông tin, hệ thống trả lời đúng một câu: *"Tài liệu được cung cấp không có thông
