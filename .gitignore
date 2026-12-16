@@ -8,3 +8,4 @@ data/cache/
 .claude/
 data/chunk_review.txt
 data/ocr_run.log
+data/feedback.csv

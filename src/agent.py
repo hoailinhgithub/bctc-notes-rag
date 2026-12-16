@@ -104,7 +104,10 @@ def run_tool(name: str, args: dict) -> tuple[str, list[dict]]:
 
 
 def _cache_key(question: str) -> str:
-    return hashlib.sha256(json.dumps([config.CHAT_MODEL, AGENT_SYSTEM_PROMPT, question]).encode()).hexdigest()
+    """Khóa cache gồm cả cấu hình truy hồi: đổi cách truy hồi thì kết quả công cụ đổi, không được dùng cache cũ."""
+    retrieval = [config.EMBED_MODEL, config.TOP_K_EACH, config.RRF_K, config.TOP_K_FINAL, config.USE_ROUTING,
+                 config.CHUNKS_PATH.stat().st_mtime]
+    return hashlib.sha256(json.dumps([config.CHAT_MODEL, AGENT_SYSTEM_PROMPT, question, retrieval]).encode()).hexdigest()
 
 
 def _load_cached(key: str) -> dict | None:

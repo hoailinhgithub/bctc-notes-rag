@@ -1,0 +1,12 @@
+.env
+.venv/
+.git/
+.claude/
+__pycache__/
+data/ocr/
+data/index/
+data/cache/
+data/raw/
+data/feedback.csv
+eval/
+tests/

@@ -58,7 +58,12 @@ def answer_question(question: str) -> dict:
         return {"status": "ask_company", "answer": msg, "chunks": [], "valid": [], "invalid": [],
                 "refused": False, "ticker": None}
     chunks = retrieve(question, tickers[0])
-    text = chat_cached(SYSTEM_PROMPT, build_prompt(question, chunks)).strip()
+    try:
+        text = chat_cached(SYSTEM_PROMPT, build_prompt(question, chunks)).strip()
+    except Exception as exc:  # không gọi được model trả lời: vẫn đưa người dùng các đoạn nguồn liên quan nhất
+        return {"status": "llm_error", "answer": f"Không gọi được mô hình trả lời ({exc}). "
+                "Dưới đây là các đoạn liên quan nhất để bạn tự đọc.", "chunks": chunks, "valid": [],
+                "invalid": [], "refused": False, "ticker": tickers[0], "missing_citation": False}
     valid, invalid = check_citations(text, chunks)
     refused = config.NO_INFO_ANSWER.rstrip(".") in text
     return {"status": "ok", "answer": text, "chunks": chunks, "valid": valid, "invalid": invalid,

@@ -80,20 +80,58 @@ def rrf(rankings: list[list[str]], k: int = config.RRF_K) -> list[tuple[str, flo
     return sorted(scores.items(), key=lambda x: -x[1])
 
 
-def retrieve(question: str, ticker: str) -> list[dict]:
-    """Trả về TOP_K_FINAL đoạn (dict của chunks.jsonl + 'score', 'vec_rank', 'bm25_rank')."""
+# Phân luồng câu hỏi bằng từ khóa: câu rõ ràng về kiểm toán / chính sách kế toán chỉ tìm trong mục tương ứng
+AUDIT_KEYWORDS = ("ý kiến kiểm toán", "kiểm toán viên", "công ty kiểm toán", "đơn vị kiểm toán",
+                  "báo cáo kiểm toán", "vấn đề cần nhấn mạnh", "ý kiến ngoại trừ", "chấp nhận toàn phần")
+POLICY_KEYWORDS = ("chính sách kế toán", "thời gian hữu dụng", "phương pháp", "nguyên tắc ghi nhận",
+                   "ghi nhận doanh thu", "phân bổ")
+
+
+def route(question: str) -> str:
+    """'audit' | 'policy' | 'all'. Ưu tiên audit vì câu về kiểm toán hay chứa cả chữ 'phương pháp'."""
+    q = question.lower()
+    if any(k in q for k in AUDIT_KEYWORDS):
+        return "audit"
+    if any(k in q for k in POLICY_KEYWORDS):
+        return "policy"
+    return "all"
+
+
+def route_sections(route_name: str, chunks: list[dict]) -> set[str] | None:
+    """Tập số mục được phép tìm (None = mọi mục).
+
+    Mục chính sách nhận ra bằng tên mục có 'CHÍNH SÁCH KẾ TOÁN'; với mẫu La Mã (VNM, phần IV) lấy cả mục con."""
+    if route_name == "audit":
+        return {"0"}
+    if route_name == "policy":
+        parts = {c["section_no"] for c in chunks if "CHÍNH SÁCH KẾ TOÁN" in c["section_title"].upper()}
+        return {c["section_no"] for c in chunks
+                if c["section_no"] in parts or c["section_no"].split(".")[0] in parts} or None
+    return None
+
+
+def retrieve(question: str, ticker: str, routing: bool = config.USE_ROUTING) -> list[dict]:
+    """Trả về TOP_K_FINAL đoạn (dict của chunks.jsonl + 'score', 'vec_rank', 'bm25_rank', 'route')."""
     by_ticker, bm25, collection = _load()
     chunks = by_ticker.get(ticker, [])
     if not chunks:
         return []
+    route_name = route(question) if routing else "all"
+    allowed = route_sections(route_name, chunks)
     question = strip_company(question, ticker)
-    # Vector: chỉ tìm trong đoạn của công ty (lọc bằng metadata)
-    res = collection.query(query_embeddings=embed([question]), n_results=config.TOP_K_EACH,
-                           where={"ticker": ticker})
-    vec_ids = res["ids"][0]
-    # BM25: điểm cho từng đoạn của công ty, lấy 10 cao nhất
+    # Vector: chỉ tìm trong đoạn của công ty (lọc bằng metadata), và trong các mục được phân luồng nếu có
+    where = {"ticker": ticker} if allowed is None else \
+        {"$and": [{"ticker": ticker}, {"section_no": {"$in": sorted(allowed)}}]}
+    try:
+        res = collection.query(query_embeddings=embed([question]), n_results=config.TOP_K_EACH, where=where)
+        vec_ids = res["ids"][0]
+        fallback = False
+    except Exception:  # API embedding lỗi: vẫn trả lời được bằng BM25 (chạy hoàn toàn trên máy)
+        vec_ids, fallback = [], True
+    # BM25: điểm cho từng đoạn của công ty (trong các mục được phép), lấy 10 cao nhất
     scores = bm25[ticker].get_scores(tokenize(question))
-    top = sorted(range(len(chunks)), key=lambda i: -scores[i])[:config.TOP_K_EACH]
+    candidates = [i for i in range(len(chunks)) if allowed is None or chunks[i]["section_no"] in allowed]
+    top = sorted(candidates, key=lambda i: -scores[i])[:config.TOP_K_EACH]
     bm25_ids = [chunks[i]["id"] for i in top]
 
     by_id = {c["id"]: c for c in chunks}
@@ -101,7 +139,8 @@ def retrieve(question: str, ticker: str) -> list[dict]:
     for cid, score in rrf([vec_ids, bm25_ids])[:config.TOP_K_FINAL]:
         results.append({**by_id[cid], "score": round(score, 5),
                         "vec_rank": vec_ids.index(cid) + 1 if cid in vec_ids else None,
-                        "bm25_rank": bm25_ids.index(cid) + 1 if cid in bm25_ids else None})
+                        "bm25_rank": bm25_ids.index(cid) + 1 if cid in bm25_ids else None,
+                        "route": route_name, "bm25_only": fallback})
     return results
 
 
@@ -111,6 +150,7 @@ def main() -> None:
     print(f"Câu hỏi: {question}\nCông ty nhận ra: {tickers}")
     if len(tickers) != 1:
         return
+    print("Phân luồng:", route(question))
     for r in retrieve(question, tickers[0]):
         print(f"  {r['id']:<12} RRF={r['score']} vector#{r['vec_rank']} bm25#{r['bm25_rank']} "
               f"| Mục {r['section_no']}: {r['section_title'][:50]} | tr. {r['page_start']}-{r['page_end']}")

@@ -41,7 +41,12 @@ ROTATED_PAGES: dict[str, set[int]] = {
 }
 
 # Model OpenAI (tên lấy từ python -m src.list_models, không đoán)
-CHAT_MODEL = os.getenv("OPENAI_MODEL", "gpt-5.4-mini")
+# Model sinh câu trả lời: LLM_PROVIDER=openai (mặc định) hoặc gemini (qua endpoint tương thích OpenAI của Google).
+# OCR và embedding luôn dùng OpenAI: đổi nhà cung cấp trả lời không cần OCR hay dựng lại chỉ mục.
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai").strip().lower()
+OCR_MODEL = os.getenv("OPENAI_MODEL", "gpt-5.4-mini")
+CHAT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash") if LLM_PROVIDER == "gemini" else OCR_MODEL
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 EMBED_MODEL = os.getenv("OPENAI_EMBED_MODEL", "")
 
 # Chia đoạn và truy hồi (theo đề cương)
@@ -49,5 +54,10 @@ MAX_CHUNK_CHARS = 1500
 TOP_K_EACH = 10   # lấy 10 từ vector + 10 từ BM25
 RRF_K = 60        # hằng số k trong công thức RRF
 TOP_K_FINAL = 5   # giữ 5 đoạn đưa vào prompt
+USE_ROUTING = os.getenv("USE_ROUTING", "1") == "1"  # phân luồng câu hỏi kiểm toán / chính sách theo từ khóa
+
+# Giao diện
+MAX_QUESTIONS_PER_SESSION = int(os.getenv("MAX_QUESTIONS_PER_SESSION", "20"))  # bảo vệ key khi đưa app công khai
+FEEDBACK_PATH = ROOT / "data" / "feedback.csv"
 
 NO_INFO_ANSWER = "Tài liệu được cung cấp không có thông tin này."

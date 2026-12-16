@@ -96,7 +96,8 @@ def main() -> None:
         print(f"[{mark:>5}] {kind:<7} {len(chunks):>2} đoạn  {row['question'][:65]}")
 
     config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    suffix = "" if args.mode == "pipeline" else "_agent"
+    suffix = ("" if args.mode == "pipeline" else "_agent") + \
+        ("" if config.LLM_PROVIDER == "openai" else f"_{config.LLM_PROVIDER}")  # không ghi đè kết quả OpenAI
     out_path = config.RESULTS_DIR / f"answers_to_grade{suffix}.csv"
     with out_path.open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(out_rows[0]))

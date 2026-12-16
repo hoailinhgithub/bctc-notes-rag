@@ -65,6 +65,15 @@ Chỉ mục gồm báo cáo kiểm toán độc lập và thuyết minh; ba bả
 - **Xem được nguồn.** Giao diện hiện các đoạn nguồn, mở rộng từng đoạn để đọc nguyên văn.
 - **Hai chế độ.** *Pipeline cố định* (mặc định, nhanh, lặp lại được) và *Agent*: mô hình tự gọi công cụ tìm kiếm,
   đọc nguyên một mục hoặc xem mục lục, nên hỏi được câu so sánh hai công ty. Giao diện hiện các bước agent đã làm.
+- **Phân luồng câu hỏi.** Câu hỏi về kiểm toán chỉ tìm trong báo cáo kiểm toán (Mục 0), câu hỏi về chính sách kế toán
+  chỉ tìm trong mục chính sách; nhận diện bằng từ khóa.
+- **Giao diện chat, hỏi nối tiếp.** Câu không nhắc tên công ty (ví dụ "còn đầu năm thì sao?") được ghép với câu hỏi
+  trước, không tốn thêm lượt gọi mô hình; giao diện hiện rõ câu đã được hiểu thế nào.
+- **Phản hồi 👍/👎** ghi vào `data/feedback.csv`, làm nguồn câu hỏi thật để mở rộng bộ đánh giá. Giới hạn số câu mỗi
+  phiên (`MAX_QUESTIONS_PER_SESSION`) để bảo vệ key khi đưa app ra công khai.
+- **Vẫn dùng được khi API lỗi.** API embedding lỗi thì truy hồi chỉ bằng BM25 (chạy trên máy); model trả lời lỗi thì
+  hiện các đoạn nguồn liên quan nhất để người dùng tự đọc.
+- **Đổi được nhà cung cấp mô hình trả lời** (`LLM_PROVIDER=openai|gemini`) mà không phải OCR hay dựng lại chỉ mục.
 
 ## 🏗️ Kiến trúc
 
@@ -75,8 +84,8 @@ Chỉ mục gồm báo cáo kiểm toán độc lập và thuyết minh; ba bả
                OpenAI vision                                   ≤ ~1.500 ký tự
                 └──────────────────────────────────────────────────────────────────────┘
 
-  Câu hỏi ──► nhận diện công ty ──┬─► vector (ChromaDB, lọc theo mã)  : 10 đoạn ─┐
-              (tickers.json)      └─► BM25 (rank_bm25, lọc theo mã)   : 10 đoạn ─┴─► RRF (k = 60) ──► 5 đoạn
+  Câu hỏi ──► nhận diện công ty ──► phân luồng ──┬─► vector (ChromaDB, lọc mã + mục) : 10 đoạn ─┐
+              (tickers.json)        (từ khóa)     └─► BM25 (rank_bm25, lọc mã + mục)  : 10 đoạn ─┴─► RRF (k = 60) ──► 5 đoạn
                                                                                                         │
                        Streamlit ◄── kiểm tra trích dẫn bằng code ◄── LLM trả lời theo 5 quy tắc ◄──────┘
 ```
@@ -88,8 +97,9 @@ Chỉ mục gồm báo cáo kiểm toán độc lập và thuyết minh; ba bả
 | Tiêu đề ngữ cảnh | `[MÃ – BCTC hợp nhất 2025 – Mục N: Tên mục – trang X]` ở đầu mỗi đoạn |
 | Embedding | `text-embedding-3-large` (3.072 chiều), khoảng cách cosine |
 | Từ khóa | BM25: chữ thường, tách khoảng trắng, thêm cặp âm tiết liền kề (`khấu_hao`) |
+| Phân luồng | Từ khóa: kiểm toán → Mục 0; chính sách kế toán → mục chính sách; còn lại → mọi mục |
 | Gộp | Reciprocal Rank Fusion, k = 60, giữ 5 đoạn |
-| Sinh câu trả lời | `gpt-5.4-mini`, prompt 5 quy tắc, tối đa 150 từ |
+| Sinh câu trả lời | `gpt-5.4-mini` (hoặc Gemini qua `LLM_PROVIDER`), prompt 5 quy tắc, tối đa 150 từ |
 
 ### Chế độ agent
 
@@ -149,6 +159,15 @@ lần, với câu truy vấn nào.
 **Kiểm tra trích dẫn.** Mô hình đôi khi trích khoảng trang (`tr. 33-34`) thay vì một trang; bộ kiểm tra chấp nhận khoảng
 trang khi cả hai đầu nằm trong một đoạn nguồn.
 
+**Phân luồng câu hỏi.** Câu "ý kiến kiểm toán của Hòa Phát" từng được trả lời bằng cụm "chấp nhận toàn phần" lấy từ đoạn
+nói về báo cáo **năm 2024**. Câu hỏi về kiểm toán giờ chỉ tìm trong Mục 0 và câu hỏi chính sách chỉ tìm trong mục chính
+sách kế toán. Sau thay đổi, câu trả lời của pipeline không còn mượn cụm từ đó (agent thì vẫn còn, vì đoạn năm 2024 cũng
+nằm trong Mục 0); câu về lợi thế thương mại của FPT có đủ ý "không quá 10 năm".
+
+**Test tự động.** `tests/` có 17 test pytest cho các hàm không gọi API (nhận diện công ty, bỏ tên công ty, RRF, kiểm tra
+trích dẫn, nhận diện tiêu đề mục, chia đoạn, phân luồng). Nhiều case lấy từ lỗi thật ở trên (mẫu La Mã của VNM, cột
+"VND" dính tiêu đề của MWG, tiêu đề không dấu chấm của FPT) để sửa code sau này không làm hỏng lại.
+
 ## 📈 Kết quả
 
 Bộ đánh giá `eval/questions.csv` gồm 15 câu: 3 về ý kiến kiểm toán, 3 về chính sách kế toán, 6 về chi tiết khoản mục,
@@ -158,37 +177,79 @@ Thêm 3 câu so sánh hai công ty (`eval/questions_multi.csv`), đáp án cũng
 
 | Chỉ số | Pipeline cố định | Agent |
 |---|---|---|
-| Câu một công ty: đoạn đã đọc chứa trang đáp án | 12/12 (5 đoạn/câu) | 12/12 (5 đoạn/câu) |
-| Câu hai công ty: đọc được trang đáp án của cả hai | 0/3 (hỏi lại từng công ty) | 3/3 (10 đoạn/câu) |
+| Câu một công ty: đoạn đã đọc chứa trang đáp án | 12/12 | 12/12 |
+| Câu hai công ty: đọc được trang đáp án của cả hai | 0/3 (hỏi lại từng công ty) | 3/3 (~8 đoạn/câu) |
 | Từ chối đúng câu ngoài tài liệu | 3/3 | 3/3 |
 | Từ chối nhầm câu có trong tài liệu | 0/15 | 0/15 |
-| Trích dẫn không khớp đoạn nguồn | 0 | 0 |
+| Câu có đáp án là số lớn: chứa đúng con số | 6/7 | 7/7 |
+| Trích dẫn không khớp đoạn nguồn | 0 | 1 |
+| Ý được nguồn trích dẫn ủng hộ hoàn toàn (model chấm) | 14/14 | 18/22 |
 | Độ chính xác câu trả lời (chấm tay) | `answers_to_grade.csv` | `answers_to_grade_agent.csv` |
 
-Quan sát khi đọc câu trả lời của agent (chưa phải kết quả chấm tay):
+### So với LLM không dùng RAG
 
-- Với câu một công ty, agent luôn chỉ tìm một lần và chưa lần nào tự dùng `get_section`. Ở câu về lợi thế thương mại
-  của FPT, agent tự viết câu truy vấn gọn hơn nên lấy đúng đoạn trang 22 và trả lời đủ ý "không quá 10 năm", ý mà
-  pipeline bỏ sót.
-- Câu so sánh vay ngắn hạn MWG – VNM: kết luận đúng nhưng agent dùng dòng vay ngân hàng của MWG thay cho dòng tổng.
-- Khi báo cáo kiểm toán dẫn chiếu "Thuyết minh 1", agent có lúc gọi `list_sections` rồi dừng, nói rằng nguồn chưa
-  có nội dung đó, thay vì đọc mục 1: hành vi nhiều bước chưa ổn định.
-- Agent tốn 2–4 lượt gọi mô hình mỗi câu (pipeline: 1) và đường đi có thể khác nhau giữa các lần chạy.
+Cùng model `gpt-5.4-mini`, cùng 18 câu, nhưng không đưa nguồn (`eval/baseline_no_rag.py`), thử hai cách dặn:
 
-Cần đọc các con số trên một cách thận trọng:
+| | Từ chối câu có đáp án | Chứa đúng con số (7 câu) | Từ chối đúng câu ngoài tài liệu |
+|---|---|---|---|
+| LLM thuần, dặn "không biết thì từ chối" | 15/15 | 0/7 | 3/3 |
+| LLM thuần, không dặn ("trả lời tốt nhất có thể") | 0/15 | 0/7 | 0/3 |
+| RAG, pipeline | 0/15 | 6/7 | 3/3 |
+| RAG, agent | 0/15 | 7/7 | 3/3 |
+
+Khi được dặn, LLM thuần từ chối mọi câu: an toàn nhưng vô dụng. Khi không dặn, nó không bịa con số lớn (đều nói chưa có
+báo cáo để tra) nhưng **bịa tên công ty kiểm toán**: nói Hòa Phát và Khang Điền do EY kiểm toán (thực tế là Deloitte và
+PwC), FPT do Deloitte (thực tế PwC), máy móc của Vinamilk khấu hao 5–10 năm (thực tế 2–20 năm), và "theo báo cáo" Thế Giới
+Di Động sẽ mở khoảng 200 cửa hàng Bách Hóa Xanh năm 2026 (báo cáo không có thông tin này). Đây là lý do cần RAG: cùng
+model, có nguồn thì trả lời đúng và biết từ chối đúng chỗ.
+
+### Đóng góp của từng thành phần truy hồi (ablation)
+
+`eval/ablation.py`, trên 12 câu một công ty có đáp án; MRR = trung bình 1 / hạng của đoạn đúng đầu tiên:
+
+| Biến thể | Recall@5 | MRR |
+|---|---|---|
+| Chỉ vector | 12/12 | 0,96 |
+| Chỉ BM25 | 12/12 | 0,94 |
+| Lai RRF | 12/12 | 1,00 |
+| Lai, **giữ** tên công ty trong câu truy vấn | 11/12 | 0,79 |
+| Lai, đoạn **không có** tiêu đề ngữ cảnh | 11/12 | 0,92 |
+| Lai, BM25 không thêm cặp âm tiết | 12/12 | 0,96 |
+| Lai + phân luồng (đang dùng) | 12/12 | 1,00 |
+
+Hai thay đổi có tác dụng rõ nhất là bỏ tên công ty khỏi câu truy vấn và thêm tiêu đề ngữ cảnh. Lai RRF đẩy đoạn đúng
+lên hạng 1 ở mọi câu, nhưng mỗi nhánh riêng lẻ cũng đã tìm đủ 12/12: với 12 câu, chưa thể nói lai tốt hơn hẳn từng nhánh.
+Phân luồng không đổi Recall@5/MRR trên bộ này; tác dụng của nó nằm ở nội dung 5 đoạn (bớt đoạn sai ngữ cảnh).
+
+### Độ trung thực từng ý (faithfulness)
+
+Kiểm tra trích dẫn bằng code chỉ biết trích dẫn trỏ tới một đoạn có thật. `eval/faithfulness.py` tách câu trả lời thành
+từng ý và hỏi một model khác (`gpt-5.4`) xem đoạn được trích có ủng hộ ý đó không (tự viết theo ý tưởng của RAGAS, không
+cài thư viện). Pipeline: 14/14 ý được ủng hộ hoàn toàn. Agent: 18/22. Đọc lại 4 ý của agent không đạt:
+
+- 1 ý thật sự có vấn đề: "chấp nhận toàn phần" của HPG (mượn từ đoạn năm 2024).
+- 1 ý bị chấm "không ủng hộ" vì agent trích khoảng trang `tr. 20-22` trải qua hai đoạn, nên không khớp đoạn nào (cũng
+  là trích dẫn không hợp lệ duy nhất); nội dung thì đúng.
+- 2 ý là lỗi của cách chấm: câu kết luận so sánh không có trích dẫn riêng nên mượn trích dẫn của câu sau (chỉ một
+  công ty); và model chấm hiểu nhầm "vay ngắn hạn" là "vay ngân hàng ngắn hạn".
+
+Model chấm cũng sai, nên đây là công cụ khoanh vùng để đọc lại, không phải điểm số tuyệt đối.
+
+### Đọc các con số một cách thận trọng
 
 - 15 câu là mẫu nhỏ, chỉ đủ để phát hiện lỗi lớn, không đủ để so sánh các cấu hình.
-- Lỗi "bỏ tên công ty" được phát hiện **trên chính bộ câu này** (trước khi sửa: Recall@5 11/12, từ chối nhầm 1/12), nên
-  12/12 là kết quả sau khi đã sửa theo bộ đánh giá, không phải trên câu hỏi mới.
-- Truy hồi trúng trang chưa có nghĩa câu trả lời đủ ý. Ví dụ câu về cách FPT phân bổ lợi thế thương mại: đoạn đúng có
-  trong 5 nguồn, nhưng câu trả lời lại dựa vào đoạn khác và bỏ sót ý "không quá 10 năm".
+- Lỗi "bỏ tên công ty" và lỗi "năm 2024" được phát hiện **trên chính bộ câu này**, nên kết quả là sau khi đã sửa theo
+  bộ đánh giá, không phải trên câu hỏi mới.
+- Bộ câu hai công ty chỉ có 3 câu, chưa đủ để kết luận agent tốt hơn pipeline nói chung. Agent tốn 2–4 lượt gọi mô hình
+  mỗi câu (pipeline: 1), đường đi có thể khác giữa các lần chạy, và chưa ổn định ở câu nhiều bước: khi báo cáo kiểm toán
+  dẫn chiếu "Thuyết minh 1", agent có lúc xem mục lục rồi dừng thay vì đọc mục 1.
 
 ## 🚀 Cài đặt và sử dụng
 
 ### Yêu cầu
 
-- Python 3.10+ (đã chạy với 3.13)
-- Key OpenAI có quyền dùng một model đọc ảnh và một model embedding
+- Python 3.10+ (đã chạy với 3.13), hoặc Docker
+- Key OpenAI có quyền dùng một model đọc ảnh và một model embedding (tùy chọn: key Gemini cho mô hình trả lời)
 
 ### Chạy ứng dụng hỏi đáp
 
@@ -201,6 +262,21 @@ python -m src.list_models         # xem tên model key dùng được, điền O
 python -m src.build_index         # tạo embedding từ data/chunks.jsonl (đã có sẵn trong repo)
 streamlit run app.py
 ```
+
+Dùng Gemini để trả lời (OCR và embedding vẫn là OpenAI): thêm `LLM_PROVIDER=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL`
+vào `.env`.
+
+### Chạy bằng Docker
+
+Image chỉ chứa code và `data/chunks.jsonl`, không chứa PDF, OCR hay key. Lần chạy đầu dựng chỉ mục vào volume
+`data/index` (gọi API embedding một lần), các lần sau dùng lại.
+
+```bash
+docker build -t bctc-notes-rag .
+docker run -p 8501:8501 --env-file .env -v bctc-index:/app/data/index bctc-notes-rag
+```
+
+Mở http://localhost:8501.
 
 ### Chạy lại pipeline dữ liệu
 
@@ -219,6 +295,10 @@ python -m src.build_index
 ```bash
 python -m eval.evaluate           # pipeline: Recall@5, tỷ lệ từ chối, ghi eval/results/answers_to_grade.csv
 python -m eval.evaluate --mode agent
+python -m eval.baseline_no_rag    # so với LLM không dùng RAG
+python -m eval.ablation           # đóng góp của từng thành phần truy hồi
+python -m eval.faithfulness       # độ trung thực từng ý (--mode agent cho agent)
+pip install -r requirements-dev.txt && python -m pytest -q   # test các hàm không gọi API
 python -m src.answer "Công ty kiểm toán của Hòa Phát là ai?"
 python -m src.agent "Vay ngắn hạn của Vinamilk và Thế Giới Di Động, bên nào lớn hơn?"
 python -m src.retrieve "Chính sách khấu hao của Vinamilk"   # xem hạng vector / BM25 / RRF
@@ -230,24 +310,29 @@ Câu trả lời của LLM được lưu cache (`data/cache/`), nên chạy lạ
 
 ```
 bctc-notes-rag/
-├── app.py                    # giao diện Streamlit
+├── app.py                    # giao diện Streamlit (chat, 👍/👎, giới hạn câu hỏi)
+├── Dockerfile, docker-entrypoint.sh
 ├── tickers.json              # từ điển mã, tên, tên gọi tắt
 ├── src/
 │   ├── config.py             # đường dẫn, trang ba bảng chính, trang xoay, tham số truy hồi
-│   ├── llm.py                # nơi duy nhất gọi OpenAI (OCR, trả lời, embedding), cache
+│   ├── llm.py                # nơi duy nhất gọi API mô hình (OpenAI; Gemini cho phần trả lời), cache
 │   ├── list_models.py        # liệt kê model key dùng được
 │   ├── find_rotated_pages.py # gợi ý trang scan nằm ngang
 │   ├── ocr_pages.py          # PDF -> markdown từng trang
 │   ├── chunk.py              # chia đoạn theo mục
 │   ├── build_index.py        # embedding -> ChromaDB
-│   ├── retrieve.py           # nhận diện công ty, vector + BM25, RRF
+│   ├── retrieve.py           # nhận diện công ty, phân luồng, vector + BM25, RRF
 │   ├── answer.py             # prompt, sinh câu trả lời, kiểm tra trích dẫn
 │   └── agent.py              # chế độ agent: 3 công cụ, vòng lặp function calling
 ├── eval/
 │   ├── questions.csv         # 15 câu hỏi một công ty, đáp án đọc từ PDF
 │   ├── questions_multi.csv   # 3 câu so sánh hai công ty
-│   ├── evaluate.py
-│   └── results/              # answers_to_grade.csv, answers_to_grade_agent.csv
+│   ├── evaluate.py           # Recall@5, từ chối, file để chấm tay
+│   ├── baseline_no_rag.py    # so với LLM không dùng RAG
+│   ├── ablation.py           # đóng góp của từng thành phần truy hồi
+│   ├── faithfulness.py       # độ trung thực từng ý
+│   └── results/
+├── tests/                    # pytest cho các hàm không gọi API
 └── data/
     ├── ocr/<MÃ>/page_NNN.md  # văn bản OCR từng trang
     ├── ocr_check.csv         # so tay OCR với ảnh gốc, 3 trang mỗi công ty
@@ -263,6 +348,8 @@ bctc-notes-rag/
   27 của VNM in số "26").
 - Danh sách trang ba bảng chính và trang nằm ngang được xác định riêng cho 5 file này; thêm công ty mới cần xác định lại.
 - Pipeline cố định chỉ trả lời câu về một công ty; câu nhiều công ty cần chế độ agent, chậm và tốn hơn.
-- Bộ câu hai công ty chỉ có 3 câu, chưa đủ để kết luận agent tốt hơn pipeline nói chung.
+- Phân luồng bằng từ khóa: câu hỏi diễn đạt khác danh sách từ khóa sẽ đi luồng chung (tìm mọi mục).
+- Hỏi nối tiếp chỉ ghép với **một** câu hỏi trước; không có bộ nhớ hội thoại dài.
+- Embedding vẫn phụ thuộc OpenAI; dùng model embedding chạy trên máy cần dựng lại chỉ mục và đo lại Recall@5.
 - Bảng rất lớn được giữ nguyên trong một đoạn nên có đoạn dài ~3.700 ký tự, vượt giới hạn ~1.500.
 - Câu trả lời chỉ dựa trên tài liệu, không phải tư vấn đầu tư.
