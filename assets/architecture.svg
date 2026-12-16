@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 940" width="1400" height="940" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <marker id="arrowP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9673a6"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="130%" height="140%">
+      <feDropShadow dx="2" dy="2" stdDeviation="1.5" flood-color="#000" flood-opacity="0.18"/>
+    </filter>
+    <style>
+      .box  { stroke-width: 1.5; filter: url(#shadow); }
+      .t    { font-size: 13px; fill: #222; text-anchor: middle; }
+      .tb   { font-size: 14px; font-weight: bold; fill: #111; text-anchor: middle; }
+      .ts   { font-size: 11.5px; fill: #444; text-anchor: middle; }
+      .lbl  { font-size: 12px; fill: #333; font-style: italic; }
+      .edge { stroke: #333; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+      .dash { stroke: #9673a6; stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; marker-end: url(#arrowP); }
+      .lane { fill: #fbfbfb; stroke: #666; stroke-width: 1.5; }
+      .laneh{ stroke: #666; stroke-width: 1.5; }
+      .lanet{ font-size: 15px; font-weight: bold; fill: #fff; }
+    </style>
+  </defs>
+
+  <rect width="1400" height="940" fill="#ffffff"/>
+  <text x="700" y="34" class="tb" style="font-size:20px">Kiến trúc hệ thống hỏi đáp thuyết minh và ý kiến kiểm toán BCTC (Hybrid RAG)</text>
+
+  <!-- ============ LANE 1: DỰNG DỮ LIỆU ============ -->
+  <rect x="20" y="55" width="1360" height="250" rx="6" class="lane"/>
+  <path d="M26,55 h1348 a6,6 0 0 1 6,6 v24 h-1360 v-24 a6,6 0 0 1 6,-6 z" fill="#d79b00" class="laneh"/>
+  <text x="36" y="76" class="lanet">① DỰNG DỮ LIỆU  ·  chạy một lần trên máy phát triển</text>
+
+  <!-- PDF -->
+  <path d="M45,125 h115 l25,25 v70 q-35,14 -70,0 t-70,0 z" fill="#f5f5f5" stroke="#666" class="box"/>
+  <path d="M160,125 v25 h25" fill="none" stroke="#666" stroke-width="1.5"/>
+  <text x="115" y="160" class="tb">PDF BCTC</text>
+  <text x="115" y="180" class="ts">5 doanh nghiệp</text>
+  <text x="115" y="196" class="ts">phần lớn là bản scan</text>
+
+  <!-- Render -->
+  <rect x="220" y="130" width="160" height="80" rx="10" fill="#ffe6cc" stroke="#d79b00" class="box"/>
+  <text x="300" y="158" class="tb">Ảnh trang</text>
+  <text x="300" y="177" class="ts">pypdfium2, ~200 dpi</text>
+  <text x="300" y="193" class="ts">xoay 20 trang nằm ngang</text>
+
+  <!-- OCR -->
+  <rect x="415" y="130" width="160" height="80" rx="10" fill="#ffe6cc" stroke="#d79b00" class="box"/>
+  <text x="495" y="158" class="tb">OCR</text>
+  <text x="495" y="177" class="ts">gpt-5.4-mini đọc ảnh</text>
+  <text x="495" y="193" class="ts">→ markdown, giữ bảng</text>
+
+  <!-- Chunk -->
+  <rect x="610" y="130" width="175" height="80" rx="10" fill="#ffe6cc" stroke="#d79b00" class="box"/>
+  <text x="697" y="158" class="tb">Chia đoạn theo mục</text>
+  <text x="697" y="177" class="ts">Mục 0 = báo cáo kiểm toán</text>
+  <text x="697" y="193" class="ts">≤ ~1.500 ký tự, không cắt bảng</text>
+
+  <!-- chunks.jsonl -->
+  <path d="M820,135 h145 l15,15 v60 h-160 z" fill="#f5f5f5" stroke="#666" class="box"/>
+  <text x="900" y="162" class="tb">chunks.jsonl</text>
+  <text x="900" y="180" class="ts">466 đoạn + metadata</text>
+  <text x="900" y="196" class="ts">+ tiêu đề ngữ cảnh</text>
+
+  <!-- Embedding -->
+  <rect x="1015" y="130" width="160" height="80" rx="10" fill="#ffe6cc" stroke="#d79b00" class="box"/>
+  <text x="1095" y="162" class="tb">Embedding</text>
+  <text x="1095" y="181" class="ts">text-embedding-3-large</text>
+
+  <!-- ChromaDB -->
+  <path d="M1215,140 a65,13 0 0 1 130,0 v60 a65,13 0 0 1 -130,0 z" fill="#d5e8d4" stroke="#82b366" class="box"/>
+  <path d="M1215,140 a65,13 0 0 0 130,0" fill="none" stroke="#82b366" stroke-width="1.5"/>
+  <text x="1280" y="180" class="tb">ChromaDB</text>
+  <text x="1280" y="197" class="ts">data/index</text>
+
+  <path d="M185,170 H218" class="edge"/>
+  <path d="M380,170 H413" class="edge"/>
+  <path d="M575,170 H608" class="edge"/>
+  <path d="M785,170 H818" class="edge"/>
+  <path d="M980,170 H1013" class="edge"/>
+  <path d="M1175,170 H1213" class="edge"/>
+
+  <!-- kiểm tra tay -->
+  <rect x="415" y="240" width="370" height="44" rx="8" fill="#fff2cc" stroke="#d6b656" class="box"/>
+  <text x="600" y="259" class="t" style="font-weight:bold">Kiểm tra tay</text>
+  <text x="600" y="275" class="ts">đối chiếu ảnh gốc 15 trang · đọc 20 đoạn mẫu trước khi tạo embedding</text>
+  <path d="M495,212 V238" class="edge" style="stroke-dasharray:4 3"/>
+  <path d="M697,212 V238" class="edge" style="stroke-dasharray:4 3"/>
+
+  <!-- ============ LANE 2: HỎI ĐÁP ============ -->
+  <rect x="20" y="330" width="1360" height="590" rx="6" class="lane"/>
+  <path d="M26,330 h1348 a6,6 0 0 1 6,6 v24 h-1360 v-24 a6,6 0 0 1 6,-6 z" fill="#6c8ebf" class="laneh"/>
+  <text x="36" y="351" class="lanet">② ỨNG DỤNG HỎI ĐÁP  ·  đóng gói Docker</text>
+
+  <!-- Người dùng -->
+  <circle cx="68" cy="432" r="12" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+  <path d="M46,472 q0,-26 22,-26 q22,0 22,26 z" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+  <text x="68" y="492" class="ts">Người dùng</text>
+
+  <!-- Streamlit -->
+  <rect x="120" y="410" width="150" height="80" rx="10" fill="#dae8fc" stroke="#6c8ebf" class="box"/>
+  <text x="195" y="438" class="tb">Giao diện chat</text>
+  <text x="195" y="457" class="ts">Streamlit · hỏi nối tiếp</text>
+  <text x="195" y="473" class="ts">👍/👎 · giới hạn câu/phiên</text>
+
+  <!-- Nhận diện công ty -->
+  <rect x="310" y="410" width="160" height="80" rx="10" fill="#dae8fc" stroke="#6c8ebf" class="box"/>
+  <text x="390" y="438" class="tb">Nhận diện công ty</text>
+  <text x="390" y="457" class="ts">tickers.json: mã, tên,</text>
+  <text x="390" y="473" class="ts">tên gọi tắt, có/không dấu</text>
+
+  <!-- Hỏi lại -->
+  <rect x="310" y="530" width="160" height="52" rx="10" fill="#f5f5f5" stroke="#666" class="box"/>
+  <text x="390" y="552" class="t" style="font-weight:bold">Hỏi lại</text>
+  <text x="390" y="569" class="ts">không rõ công ty nào</text>
+  <path d="M390,490 V528" class="edge"/>
+
+  <!-- Phân luồng -->
+  <rect x="510" y="410" width="160" height="80" rx="10" fill="#dae8fc" stroke="#6c8ebf" class="box"/>
+  <text x="590" y="438" class="tb">Phân luồng</text>
+  <text x="590" y="457" class="ts">kiểm toán → Mục 0</text>
+  <text x="590" y="473" class="ts">chính sách → mục chính sách</text>
+
+  <!-- Vector -->
+  <rect x="720" y="385" width="170" height="60" rx="10" fill="#d5e8d4" stroke="#82b366" class="box"/>
+  <text x="805" y="410" class="tb">Vector · 10 đoạn</text>
+  <text x="805" y="428" class="ts">ChromaDB, lọc mã + mục</text>
+
+  <!-- BM25 -->
+  <rect x="720" y="460" width="170" height="60" rx="10" fill="#d5e8d4" stroke="#82b366" class="box"/>
+  <text x="805" y="485" class="tb">BM25 · 10 đoạn</text>
+  <text x="805" y="503" class="ts">từ + cặp âm tiết, chạy trên máy</text>
+
+  <!-- RRF -->
+  <rect x="935" y="410" width="150" height="80" rx="10" fill="#d5e8d4" stroke="#82b366" class="box"/>
+  <text x="1010" y="440" class="tb">RRF (k = 60)</text>
+  <text x="1010" y="459" class="ts">giữ 5 đoạn</text>
+  <text x="1010" y="475" class="ts">kèm mục, trang</text>
+
+  <!-- LLM trả lời -->
+  <rect x="1130" y="410" width="160" height="80" rx="10" fill="#e1d5e7" stroke="#9673a6" class="box"/>
+  <text x="1210" y="436" class="tb">LLM trả lời</text>
+  <text x="1210" y="455" class="ts">chỉ dùng 5 đoạn nguồn</text>
+  <text x="1210" y="471" class="ts">trích dẫn [MÃ, Mục N, tr. X]</text>
+
+  <path d="M92,450 H118" class="edge"/>
+  <path d="M270,450 H308" class="edge"/>
+  <path d="M470,450 H508" class="edge"/>
+  <path d="M670,440 L718,418" class="edge"/>
+  <path d="M670,460 L718,488" class="edge"/>
+  <path d="M890,418 L933,440" class="edge"/>
+  <path d="M890,488 L933,460" class="edge"/>
+  <path d="M1085,450 H1128" class="edge"/>
+  <text x="596" y="402" class="lbl">bỏ tên công ty</text>
+
+  <!-- Kiểm tra trích dẫn (diamond) -->
+  <path d="M1210,545 L1320,600 L1210,655 L1100,600 z" fill="#d5e8d4" stroke="#82b366" class="box"/>
+  <text x="1210" y="594" class="tb" style="font-size:13px">Trích dẫn khớp</text>
+  <text x="1210" y="612" class="tb" style="font-size:13px">đoạn nguồn?</text>
+  <path d="M1210,490 V543" class="edge"/>
+
+  <!-- Câu trả lời -->
+  <rect x="860" y="565" width="170" height="70" rx="10" fill="#d5e8d4" stroke="#82b366" class="box"/>
+  <text x="945" y="592" class="tb">Câu trả lời</text>
+  <text x="945" y="610" class="ts">+ đoạn nguồn mở xem được</text>
+  <text x="945" y="625" class="ts">hoặc câu từ chối cố định</text>
+  <path d="M1100,600 H1032" class="edge"/>
+  <text x="1046" y="592" class="lbl">khớp</text>
+
+  <!-- Cảnh báo -->
+  <rect x="1130" y="690" width="160" height="52" rx="10" fill="#f8cecc" stroke="#b85450" class="box"/>
+  <text x="1210" y="712" class="t" style="font-weight:bold">Cảnh báo trên giao diện</text>
+  <text x="1210" y="729" class="ts">trích dẫn không khớp</text>
+  <path d="M1210,655 V688" class="edge"/>
+  <text x="1218" y="676" class="lbl">không</text>
+
+  <path d="M860,600 H200 V492" class="edge"/>
+
+  <!-- Agent -->
+  <rect x="510" y="690" width="520" height="130" rx="10" fill="#fff2cc" stroke="#d6b656" class="box"/>
+  <text x="770" y="716" class="tb">Chế độ agent (tùy chọn) · tối đa 4 lượt gọi công cụ</text>
+  <text x="770" y="740" class="t">LLM tự chọn công cụ, code chạy, trả kết quả lại cho LLM:</text>
+  <text x="770" y="762" class="ts">search_notes(mã, truy vấn) = nhánh truy hồi lai ở trên</text>
+  <text x="770" y="779" class="ts">get_section(mã, số mục) = đọc nguyên một mục  ·  list_sections(mã) = mục lục</text>
+  <text x="770" y="801" class="ts">hỏi được câu so sánh hai công ty · trích dẫn kiểm tra với mọi đoạn đã đọc</text>
+
+  <!-- Dự phòng -->
+  <rect x="120" y="690" width="350" height="130" rx="10" fill="#f5f5f5" stroke="#666" class="box"/>
+  <text x="295" y="716" class="tb">Khi API lỗi</text>
+  <text x="295" y="742" class="ts">embedding lỗi → chỉ tìm bằng BM25</text>
+  <text x="295" y="762" class="ts">model trả lời lỗi → hiện 5 đoạn nguồn để tự đọc</text>
+  <text x="295" y="782" class="ts">Gemini hết hạn mức (429) → báo ngay, không thử lại</text>
+
+  <!-- LLM API (cloud) -->
+  <path d="M1155,875 a28,28 0 0 1 2,-55 a38,38 0 0 1 70,-15 a32,32 0 0 1 55,22 a25,25 0 0 1 -5,48 z" fill="#e1d5e7" stroke="#9673a6" stroke-dasharray="5 3" class="box"/>
+  <text x="1220" y="837" class="tb" style="font-size:13px">LLM API</text>
+  <text x="1220" y="854" class="ts">OpenAI hoặc Gemini</text>
+  <text x="1220" y="868" class="ts">(chọn qua .env)</text>
+  <path d="M1300,820 C1360,760 1360,520 1292,470" class="dash"/>
+  <path d="M1150,850 C1080,850 1060,830 1032,800" class="dash"/>
+</svg>

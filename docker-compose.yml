@@ -1,0 +1,12 @@
+# Chạy: docker compose up --build    Dừng: docker compose down
+services:
+  app:
+    build: .
+    ports:
+      - "8501:8501"
+    env_file: .env   # key và tên model; file này không vào image
+    volumes:
+      - index:/app/data/index   # chỉ mục dựng ở lần chạy đầu, các lần sau dùng lại
+    restart: unless-stopped
+volumes:
+  index:
