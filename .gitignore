@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+data/raw/pdf/*.pdf
+data/index/
+data/cache/
+.claude/
+data/chunk_review.txt
+data/ocr_run.log

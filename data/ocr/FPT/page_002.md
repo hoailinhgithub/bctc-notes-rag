@@ -1,0 +1,6 @@
+=== TRANG 2 ===
+
+CÔNG TY CỔ PHẦN FPT
+
+BÁO CÁO TÀI CHÍNH HỢP NHẤT  
+CHO NĂM TÀI CHÍNH KẾT THÚC NGÀY 31 THÁNG 12 NĂM 2025

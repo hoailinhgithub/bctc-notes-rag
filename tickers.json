@@ -1,0 +1,39 @@
+{
+  "FPT": {
+    "name": "CTCP FPT",
+    "industry": "Công nghệ thông tin",
+    "aliases": [
+      "FPT"
+    ]
+  },
+  "HPG": {
+    "name": "CTCP Tập đoàn Hòa Phát",
+    "industry": "Thép",
+    "aliases": [
+      "Hòa Phát"
+    ]
+  },
+  "VNM": {
+    "name": "CTCP Sữa Việt Nam",
+    "industry": "Thực phẩm và đồ uống",
+    "aliases": [
+      "Vinamilk",
+      "Sữa Việt Nam"
+    ]
+  },
+  "MWG": {
+    "name": "CTCP Đầu tư Thế Giới Di Động",
+    "industry": "Bán lẻ",
+    "aliases": [
+      "Thế Giới Di Động",
+      "Thegioididong"
+    ]
+  },
+  "KDH": {
+    "name": "CTCP Đầu tư và Kinh doanh Nhà Khang Điền",
+    "industry": "Bất động sản",
+    "aliases": [
+      "Khang Điền"
+    ]
+  }
+}
