@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 480" width="1400" height="480" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <marker id="arrowP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9673a6"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="130%" height="140%">
+      <feDropShadow dx="2" dy="2" stdDeviation="1.5" flood-color="#000" flood-opacity="0.18"/>
+    </filter>
+    <style>
+      .box  { stroke-width: 1.5; filter: url(#shadow); }
+      .t    { font-size: 13px; fill: #222; text-anchor: middle; }
+      .tb   { font-size: 14px; font-weight: bold; fill: #111; text-anchor: middle; }
+      .ts   { font-size: 11.5px; fill: #444; text-anchor: middle; }
+      .lbl  { font-size: 12px; fill: #333; font-style: italic; }
+      .edge { stroke: #333; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+      .loop { stroke: #9673a6; stroke-width: 1.8; fill: none; stroke-dasharray: 6 4; marker-end: url(#arrowP); }
+      .lane { fill: #fbfbfb; stroke: #666; stroke-width: 1.5; }
+      .laneh{ stroke: #666; stroke-width: 1.5; }
+      .lanet{ font-size: 15px; font-weight: bold; fill: #fff; }
+    </style>
+  </defs>
+
+  <rect width="1400" height="480" fill="#ffffff"/>
+  <text x="700" y="34" class="tb" style="font-size:20px">Chế độ agent: LLM tự gọi công cụ (function calling)</text>
+
+  <rect x="20" y="55" width="1360" height="405" rx="6" class="lane"/>
+  <path d="M26,55 h1348 a6,6 0 0 1 6,6 v24 h-1360 v-24 a6,6 0 0 1 6,-6 z" fill="#9673a6" class="laneh"/>
+  <text x="36" y="76" class="lanet">③ AGENT  ·  vòng lặp tối đa 4 lượt gọi công cụ</text>
+
+  <!-- Người dùng -->
+  <circle cx="68" cy="167" r="12" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+  <path d="M46,207 q0,-26 22,-26 q22,0 22,26 z" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+  <text x="68" y="227" class="ts">Người dùng</text>
+
+  <!-- Nhận diện công ty -->
+  <rect x="115" y="145" width="160" height="80" rx="10" fill="#dae8fc" stroke="#6c8ebf" class="box"/>
+  <text x="195" y="178" class="tb">Nhận diện công ty</text>
+  <text x="195" y="197" class="ts">một hoặc nhiều công ty</text>
+
+  <rect x="115" y="265" width="160" height="48" rx="10" fill="#f5f5f5" stroke="#666" class="box"/>
+  <text x="195" y="294" class="t" style="font-weight:bold">Hỏi lại người dùng</text>
+  <path d="M195,225 V263" class="edge"/>
+  <text x="203" y="249" class="lbl">không rõ</text>
+
+  <!-- LLM agent -->
+  <rect x="325" y="135" width="200" height="100" rx="10" fill="#e1d5e7" stroke="#9673a6" class="box"/>
+  <text x="425" y="168" class="tb">LLM agent</text>
+  <text x="425" y="188" class="ts">5 quy tắc trả lời</text>
+  <text x="425" y="204" class="ts">+ mô tả 3 công cụ</text>
+  <text x="425" y="220" class="ts">+ kết quả các lượt trước</text>
+
+  <!-- Quyết định -->
+  <path d="M720,130 L820,185 L720,240 L620,185 z" fill="#fff2cc" stroke="#d6b656" class="box"/>
+  <text x="720" y="181" class="tb" style="font-size:13px">Gọi công cụ</text>
+  <text x="720" y="198" class="tb" style="font-size:13px">hay trả lời?</text>
+
+  <!-- Code chạy công cụ -->
+  <rect x="870" y="145" width="180" height="80" rx="10" fill="#dae8fc" stroke="#6c8ebf" class="box"/>
+  <text x="960" y="178" class="tb">Code chạy công cụ</text>
+  <text x="960" y="197" class="ts">với tham số LLM chọn</text>
+
+  <!-- 3 công cụ -->
+  <rect x="1100" y="100" width="260" height="56" rx="10" fill="#d5e8d4" stroke="#82b366" class="box"/>
+  <text x="1230" y="123" class="tb">search_notes(mã, truy vấn)</text>
+  <text x="1230" y="142" class="ts">truy hồi lai: vector + BM25 + RRF → 5 đoạn</text>
+
+  <rect x="1100" y="167" width="260" height="56" rx="10" fill="#d5e8d4" stroke="#82b366" class="box"/>
+  <text x="1230" y="190" class="tb">get_section(mã, số mục)</text>
+  <text x="1230" y="209" class="ts">đọc nguyên một mục (≤ ~8.000 ký tự)</text>
+
+  <rect x="1100" y="234" width="260" height="56" rx="10" fill="#d5e8d4" stroke="#82b366" class="box"/>
+  <text x="1230" y="257" class="tb">list_sections(mã)</text>
+  <text x="1230" y="276" class="ts">mục lục thuyết minh</text>
+
+  <!-- Kiểm tra trích dẫn -->
+  <rect x="620" y="330" width="200" height="70" rx="10" fill="#d5e8d4" stroke="#82b366" class="box"/>
+  <text x="720" y="359" class="tb">Kiểm tra trích dẫn</text>
+  <text x="720" y="378" class="ts">với MỌI đoạn agent đã đọc</text>
+
+  <!-- Câu trả lời -->
+  <rect x="325" y="330" width="200" height="70" rx="10" fill="#d5e8d4" stroke="#82b366" class="box"/>
+  <text x="425" y="359" class="tb">Câu trả lời</text>
+  <text x="425" y="378" class="ts">+ các bước agent đã làm</text>
+
+  <!-- Cảnh báo -->
+  <rect x="870" y="341" width="180" height="48" rx="10" fill="#f8cecc" stroke="#b85450" class="box"/>
+  <text x="960" y="370" class="t" style="font-weight:bold">Hiện cảnh báo</text>
+
+  <!-- edges -->
+  <path d="M92,185 H113" class="edge"/>
+  <path d="M275,185 H323" class="edge"/>
+  <path d="M525,185 H618" class="edge"/>
+  <path d="M820,185 H868" class="edge"/>
+  <text x="826" y="176" class="lbl">gọi</text>
+  <path d="M1050,185 L1098,128" class="edge"/>
+  <path d="M1050,185 H1098" class="edge"/>
+  <path d="M1050,185 L1098,262" class="edge"/>
+
+  <!-- vòng lặp: kết quả công cụ quay lại LLM -->
+  <path d="M960,145 V108 H425 V133" class="loop"/>
+  <text x="560" y="101" class="lbl">kết quả công cụ (các đoạn đã đọc) được thêm vào hội thoại → lượt tiếp theo</text>
+
+  <path d="M720,240 V328" class="edge"/>
+  <text x="728" y="270" class="lbl">trả lời</text>
+  <text x="728" y="286" class="lbl">(lượt thứ 5 bắt buộc)</text>
+  <path d="M620,365 H527" class="edge"/>
+  <text x="550" y="357" class="lbl">khớp</text>
+  <path d="M820,365 H868" class="edge"/>
+  <text x="824" y="353" class="lbl">không</text>
+  <path d="M325,365 H68 V232" class="edge"/>
+</svg>

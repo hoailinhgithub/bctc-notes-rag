@@ -100,6 +100,13 @@ Hệ thống gồm hai phần tách biệt: **dựng dữ liệu** chạy một 
   <img src="assets/architecture.svg" alt="Sơ đồ kiến trúc hệ thống" width="100%">
 </p>
 
+**Chế độ agent.** Thay cho dòng "Phân luồng → Vector/BM25 → RRF → LLM trả lời" của pipeline cố định, LLM tự quyết
+định gọi công cụ nào, bao nhiêu lần; công cụ `search_notes` chính là nhánh truy hồi lai ở trên.
+
+<p align="center">
+  <img src="assets/agent.svg" alt="Sơ đồ chế độ agent" width="100%">
+</p>
+
 **Các thành phần chính**
 
 | Thành phần | Vai trò |
@@ -378,7 +385,7 @@ python -m src.retrieve "Chính sách khấu hao của Vinamilk"   # xem hạng v
 ├── app.py                    # giao diện Streamlit (chat, 👍/👎, giới hạn câu hỏi)
 ├── tickers.json              # 5 doanh nghiệp, ngành, tên gọi thường dùng
 ├── Dockerfile, docker-compose.yml, docker-entrypoint.sh
-├── assets/architecture.svg   # sơ đồ kiến trúc
+├── assets/                   # sơ đồ kiến trúc, sơ đồ agent
 ├── src/                      # dựng dữ liệu, truy hồi, trả lời, agent
 ├── data/
 │   ├── ocr/<MÃ>/page_NNN.md  # văn bản OCR từng trang
