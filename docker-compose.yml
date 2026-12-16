@@ -3,7 +3,7 @@ services:
   app:
     build: .
     ports:
-      - "8501:8501"
+      - "${APP_PORT:-8501}:8501"   # đổi cổng máy: APP_PORT=8502 docker compose up
     env_file: .env   # key và tên model; file này không vào image
     volumes:
       - index:/app/data/index   # chỉ mục dựng ở lần chạy đầu, các lần sau dùng lại

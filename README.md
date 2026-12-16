@@ -340,6 +340,7 @@ streamlit run app.py                # mở http://localhost:8501
 
 ```bash
 docker compose up --build           # mở http://localhost:8501
+APP_PORT=8502 docker compose up -d  # nếu cổng 8501 đang bận (ví dụ đang chạy dự án khác)
 ```
 
 Image chỉ chứa ứng dụng hỏi đáp và `data/chunks.jsonl` (không có PDF, kết quả OCR hay key). Lần chạy đầu dựng chỉ mục
