@@ -18,8 +18,8 @@ Trả lời câu hỏi theo đúng 5 quy tắc:
 4. Giữ nguyên con số và đơn vị như trong nguồn; không tự cộng, trừ, quy đổi hay tính tỷ lệ.
 5. Viết tiếng Việt, tối đa 150 từ; không đưa ra khuyến nghị hay tư vấn đầu tư."""
 
-# [FPT, Mục 5, tr. 20] hoặc [VNM, Mục V.15, tr. 40] — cho phép khoảng trắng khác nhau
-CITATION = re.compile(r"\[([A-Z]{3}),\s*Mục\s*([IVX]+\.\d+|[IVX]+|\d+),\s*tr\.\s*(\d+)\]")
+# [FPT, Mục 5, tr. 20], [VNM, Mục V.15, tr. 40] hoặc khoảng trang [MWG, Mục 24, tr. 33-34]
+CITATION = re.compile(r"\[([A-Z]{3}),\s*Mục\s*([IVX]+\.\d+|[IVX]+|\d+),\s*tr\.\s*(\d+)(?:\s*[-–]\s*(\d+))?\]")
 
 
 def source_label(chunk: dict) -> str:
@@ -36,12 +36,14 @@ def build_prompt(question: str, chunks: list[dict]) -> str:
 def check_citations(answer: str, chunks: list[dict]) -> tuple[list[str], list[str]]:
     """Tách trích dẫn trong câu trả lời thành (hợp lệ, không hợp lệ).
 
-    Hợp lệ khi khớp một đoạn nguồn: cùng mã, cùng mục, và số trang nằm trong khoảng trang của đoạn."""
+    Hợp lệ khi khớp một đoạn nguồn: cùng mã, cùng mục, và trang (hoặc cả hai đầu của khoảng trang)
+    nằm trong khoảng trang của đoạn."""
     valid, invalid = [], []
     for m in CITATION.finditer(answer):
-        ticker, section, page = m.group(1), m.group(2), int(m.group(3))
+        ticker, section = m.group(1), m.group(2)
+        first, last = int(m.group(3)), int(m.group(4) or m.group(3))
         ok = any(c["ticker"] == ticker and c["section_no"] == section
-                 and c["page_start"] <= page <= c["page_end"] for c in chunks)
+                 and c["page_start"] <= first <= last <= c["page_end"] for c in chunks)
         (valid if ok else invalid).append(m.group(0))
     return valid, invalid
 

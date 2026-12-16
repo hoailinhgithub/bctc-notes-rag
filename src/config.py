@@ -32,6 +32,14 @@ MAIN_STATEMENT_PAGES: dict[str, range] = {
     "KDH": range(9, 14),
 }
 
+# Trang scan nằm ngang (bảng in xoay, chữ chạy từ dưới lên). OCR thẳng các trang này bị lệch nhãn dòng
+# (ví dụ MWG tr. 33), nên ảnh được xoay 90° theo chiều kim đồng hồ trước khi OCR.
+# Tìm bằng python -m src.find_rotated_pages (so độ dao động mực theo cột/hàng), rồi xem ảnh để xác nhận.
+ROTATED_PAGES: dict[str, set[int]] = {
+    "HPG": {15, 16, 17, 18, 31, 35, 37, 38, 40, 41, 44, 45, 46, 47},
+    "MWG": {28, 31, 33, 34, 44, 45},
+}
+
 # Model OpenAI (tên lấy từ python -m src.list_models, không đoán)
 CHAT_MODEL = os.getenv("OPENAI_MODEL", "gpt-5.4-mini")
 EMBED_MODEL = os.getenv("OPENAI_EMBED_MODEL", "")

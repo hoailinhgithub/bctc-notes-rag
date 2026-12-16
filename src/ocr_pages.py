@@ -31,9 +31,11 @@ Quy tắc:
 Chỉ trả về nội dung markdown của trang."""
 
 
-def render_page(pdf: pdfium.PdfDocument, page_no: int) -> bytes:
-    """Chuyển trang (đánh số từ 1) thành ảnh PNG ~200 dpi."""
+def render_page(pdf: pdfium.PdfDocument, page_no: int, rotated: bool = False) -> bytes:
+    """Chuyển trang (đánh số từ 1) thành ảnh PNG ~200 dpi; trang scan nằm ngang thì xoay về đúng chiều."""
     image = pdf[page_no - 1].render(scale=DPI / 72).to_pil()
+    if rotated:
+        image = image.rotate(-90, expand=True)  # -90 = xoay theo chiều kim đồng hồ
     buf = io.BytesIO()
     image.save(buf, format="PNG")
     return buf.getvalue()
@@ -58,7 +60,8 @@ def ocr_company(ticker: str, only_pages: list[int] | None = None) -> tuple[int, 
     pages = only_pages or pages_to_ocr(ticker, len(pdf))
     todo = [p for p in pages if not (out_dir / f"page_{p:03d}.md").exists()]
     # Ảnh được render tuần tự (pdfium không an toàn khi dùng nhiều luồng), rồi gửi API song song
-    images = {p: render_page(pdf, p) for p in todo}
+    rotated = config.ROTATED_PAGES.get(ticker, set())
+    images = {p: render_page(pdf, p, p in rotated) for p in todo}
     pdf.close()
 
     done, failed = 0, 0
