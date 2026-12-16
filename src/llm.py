@@ -96,6 +96,17 @@ def chat_cached(system: str, prompt: str) -> str:
     return text
 
 
+def chat_with_tools(messages: list[dict], tools: list[dict], allow_tools: bool = True):
+    """Một lượt hội thoại có công cụ (function calling); trả về message của model.
+
+    allow_tools=False buộc model trả lời bằng văn bản (dùng ở lượt cuối của agent)."""
+    client = get_client()
+    resp = _with_retry(lambda: client.chat.completions.create(
+        model=config.CHAT_MODEL, messages=messages, tools=tools,
+        tool_choice="auto" if allow_tools else "none"))
+    return resp.choices[0].message
+
+
 def embed(texts: list[str]) -> list[list[float]]:
     """Tạo vector cho danh sách văn bản (gửi theo lô 64 đoạn)."""
     if not config.EMBED_MODEL:

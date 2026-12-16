@@ -1,0 +1,4 @@
+﻿question,tickers,expected_answer,gold,answerable
+"Vay ngắn hạn cuối năm 2025 của Vinamilk và Thế Giới Di Động, bên nào lớn hơn?",MWG;VNM,Thế Giới Di Động lớn hơn: tổng vay ngắn hạn MWG 29.930.942.961.668 VND; VNM 9.393.736.731.992 VND.,MWG:33|VNM:47,1
+FPT và Khang Điền có cùng công ty kiểm toán BCTC hợp nhất 2025 không?,FPT;KDH,Có: cả hai do Công ty TNHH PwC (Việt Nam) kiểm toán.,FPT:6-7|KDH:7-8,1
+Công ty kiểm toán BCTC hợp nhất 2025 của Hòa Phát và của Khang Điền là ai?,HPG;KDH,Hòa Phát: Công ty TNHH Kiểm toán Deloitte Việt Nam; Khang Điền: Công ty TNHH PwC (Việt Nam).,HPG:5-6|KDH:7-8,1

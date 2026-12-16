@@ -62,7 +62,9 @@ Chỉ mục gồm báo cáo kiểm toán độc lập và thuyết minh; ba bả
 - **Hỏi lại khi không rõ công ty.** Công ty được nhận diện bằng từ điển mã, tên và tên gọi tắt (gõ có dấu hay không dấu
   đều được); không nhận ra thì hệ thống hỏi lại.
 - **Giữ nguyên số.** Mô hình được yêu cầu chép số đúng như tài liệu, không tự cộng trừ hay quy đổi.
-- **Xem được nguồn.** Giao diện hiện 5 đoạn nguồn, mở rộng từng đoạn để đọc nguyên văn.
+- **Xem được nguồn.** Giao diện hiện các đoạn nguồn, mở rộng từng đoạn để đọc nguyên văn.
+- **Hai chế độ.** *Pipeline cố định* (mặc định, nhanh, lặp lại được) và *Agent*: mô hình tự gọi công cụ tìm kiếm,
+  đọc nguyên một mục hoặc xem mục lục, nên hỏi được câu so sánh hai công ty. Giao diện hiện các bước agent đã làm.
 
 ## 🏗️ Kiến trúc
 
@@ -89,7 +91,19 @@ Chỉ mục gồm báo cáo kiểm toán độc lập và thuyết minh; ba bả
 | Gộp | Reciprocal Rank Fusion, k = 60, giữ 5 đoạn |
 | Sinh câu trả lời | `gpt-5.4-mini`, prompt 5 quy tắc, tối đa 150 từ |
 
-Không dùng reranker, GraphRAG, agent hay LangChain: mỗi bước là một hàm Python ngắn có thể đọc và kiểm tra.
+### Chế độ agent
+
+```
+Câu hỏi ──► nhận diện công ty ──► vòng lặp tối đa 4 lượt:  LLM chọn công cụ ──► code chạy ──► trả kết quả cho LLM
+                                     search_notes(mã, truy vấn)   = truy hồi lai ở trên (5 đoạn)
+                                     get_section(mã, số mục)      = đọc nguyên một mục (tối đa ~8.000 ký tự)
+                                     list_sections(mã)            = mục lục thuyết minh
+                                  ──► trả lời theo cùng 5 quy tắc ──► kiểm tra trích dẫn với MỌI đoạn agent đã đọc
+```
+
+Vòng lặp viết tay bằng function calling của API OpenAI (`src/agent.py`); lượt thứ 5 không cho gọi công cụ nữa để
+buộc mô hình trả lời. Không dùng reranker, GraphRAG hay LangChain: mỗi bước là một hàm Python ngắn có thể đọc và
+kiểm tra.
 
 ## 🔨 Quá trình xây dựng
 
@@ -128,6 +142,10 @@ chối dù tài liệu có đáp án. Đoạn đúng đứng hạng 1 ở BM25 n
 nhắc nhiều tên công ty (danh sách công ty con). Vì việc lọc theo công ty đã do metadata đảm nhận, tên công ty được bỏ
 khỏi câu dùng để truy hồi (câu gửi cho LLM giữ nguyên); đoạn đúng lên hạng 1 ở cả hai nhánh.
 
+**Thêm agent.** Pipeline cố định chỉ trả lời được câu về một công ty. Agent dùng lại đúng hàm truy hồi của
+pipeline làm công cụ, nên mọi khác biệt giữa hai chế độ đến từ việc mô hình tự quyết định gọi công cụ nào, bao nhiêu
+lần, với câu truy vấn nào.
+
 **Kiểm tra trích dẫn.** Mô hình đôi khi trích khoảng trang (`tr. 33-34`) thay vì một trang; bộ kiểm tra chấp nhận khoảng
 trang khi cả hai đầu nằm trong một đoạn nguồn.
 
@@ -136,13 +154,26 @@ trang khi cả hai đầu nằm trong một đoạn nguồn.
 Bộ đánh giá `eval/questions.csv` gồm 15 câu: 3 về ý kiến kiểm toán, 3 về chính sách kế toán, 6 về chi tiết khoản mục,
 3 câu tài liệu không có. **Đáp án được lấy bằng cách đọc ảnh trang PDF gốc**, không lấy từ câu trả lời của hệ thống.
 
-| Chỉ số | Kết quả |
-|---|---|
-| Recall@5 (ít nhất 1 trong 5 đoạn chứa trang đáp án) | 12/12 |
-| Từ chối đúng câu ngoài tài liệu | 3/3 |
-| Từ chối nhầm câu có trong tài liệu | 0/12 |
-| Trích dẫn không khớp đoạn nguồn | 0 |
-| Độ chính xác câu trả lời (chấm tay Đúng / Một phần / Sai) | xem `eval/results/answers_to_grade.csv` |
+Thêm 3 câu so sánh hai công ty (`eval/questions_multi.csv`), đáp án cũng đọc từ ảnh trang gốc.
+
+| Chỉ số | Pipeline cố định | Agent |
+|---|---|---|
+| Câu một công ty: đoạn đã đọc chứa trang đáp án | 12/12 (5 đoạn/câu) | 12/12 (5 đoạn/câu) |
+| Câu hai công ty: đọc được trang đáp án của cả hai | 0/3 (hỏi lại từng công ty) | 3/3 (10 đoạn/câu) |
+| Từ chối đúng câu ngoài tài liệu | 3/3 | 3/3 |
+| Từ chối nhầm câu có trong tài liệu | 0/15 | 0/15 |
+| Trích dẫn không khớp đoạn nguồn | 0 | 0 |
+| Độ chính xác câu trả lời (chấm tay) | `answers_to_grade.csv` | `answers_to_grade_agent.csv` |
+
+Quan sát khi đọc câu trả lời của agent (chưa phải kết quả chấm tay):
+
+- Với câu một công ty, agent luôn chỉ tìm một lần và chưa lần nào tự dùng `get_section`. Ở câu về lợi thế thương mại
+  của FPT, agent tự viết câu truy vấn gọn hơn nên lấy đúng đoạn trang 22 và trả lời đủ ý "không quá 10 năm", ý mà
+  pipeline bỏ sót.
+- Câu so sánh vay ngắn hạn MWG – VNM: kết luận đúng nhưng agent dùng dòng vay ngân hàng của MWG thay cho dòng tổng.
+- Khi báo cáo kiểm toán dẫn chiếu "Thuyết minh 1", agent có lúc gọi `list_sections` rồi dừng, nói rằng nguồn chưa
+  có nội dung đó, thay vì đọc mục 1: hành vi nhiều bước chưa ổn định.
+- Agent tốn 2–4 lượt gọi mô hình mỗi câu (pipeline: 1) và đường đi có thể khác nhau giữa các lần chạy.
 
 Cần đọc các con số trên một cách thận trọng:
 
@@ -186,8 +217,10 @@ python -m src.build_index
 ### Đánh giá
 
 ```bash
-python -m eval.evaluate           # Recall@5, tỷ lệ từ chối, ghi eval/results/answers_to_grade.csv
+python -m eval.evaluate           # pipeline: Recall@5, tỷ lệ từ chối, ghi eval/results/answers_to_grade.csv
+python -m eval.evaluate --mode agent
 python -m src.answer "Công ty kiểm toán của Hòa Phát là ai?"
+python -m src.agent "Vay ngắn hạn của Vinamilk và Thế Giới Di Động, bên nào lớn hơn?"
 python -m src.retrieve "Chính sách khấu hao của Vinamilk"   # xem hạng vector / BM25 / RRF
 ```
 
@@ -208,11 +241,13 @@ bctc-notes-rag/
 │   ├── chunk.py              # chia đoạn theo mục
 │   ├── build_index.py        # embedding -> ChromaDB
 │   ├── retrieve.py           # nhận diện công ty, vector + BM25, RRF
-│   └── answer.py             # prompt, sinh câu trả lời, kiểm tra trích dẫn
+│   ├── answer.py             # prompt, sinh câu trả lời, kiểm tra trích dẫn
+│   └── agent.py              # chế độ agent: 3 công cụ, vòng lặp function calling
 ├── eval/
-│   ├── questions.csv         # 15 câu hỏi và đáp án đọc từ PDF
+│   ├── questions.csv         # 15 câu hỏi một công ty, đáp án đọc từ PDF
+│   ├── questions_multi.csv   # 3 câu so sánh hai công ty
 │   ├── evaluate.py
-│   └── results/answers_to_grade.csv
+│   └── results/              # answers_to_grade.csv, answers_to_grade_agent.csv
 └── data/
     ├── ocr/<MÃ>/page_NNN.md  # văn bản OCR từng trang
     ├── ocr_check.csv         # so tay OCR với ảnh gốc, 3 trang mỗi công ty
@@ -227,6 +262,7 @@ bctc-notes-rag/
 - **Số trang trong trích dẫn là số thứ tự trang trong file PDF**, có thể lệch với số in ở chân trang (ví dụ trang file
   27 của VNM in số "26").
 - Danh sách trang ba bảng chính và trang nằm ngang được xác định riêng cho 5 file này; thêm công ty mới cần xác định lại.
-- Mỗi câu hỏi chỉ về một công ty; chưa so sánh giữa các công ty.
+- Pipeline cố định chỉ trả lời câu về một công ty; câu nhiều công ty cần chế độ agent, chậm và tốn hơn.
+- Bộ câu hai công ty chỉ có 3 câu, chưa đủ để kết luận agent tốt hơn pipeline nói chung.
 - Bảng rất lớn được giữ nguyên trong một đoạn nên có đoạn dài ~3.700 ký tự, vượt giới hạn ~1.500.
 - Câu trả lời chỉ dựa trên tài liệu, không phải tư vấn đầu tư.
